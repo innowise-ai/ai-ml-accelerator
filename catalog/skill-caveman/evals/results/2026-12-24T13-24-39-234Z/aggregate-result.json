@@ -1,0 +1,1094 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.332",
+  "startedAt": "2026-12-24T13:24:39.234Z",
+  "durationSeconds": 175,
+  "costUsd": 1.1717264000000003,
+  "partial": false,
+  "suite": {
+    "root": "/Users/user/Projects/ai-ml-accelerator/catalog/skill-caveman",
+    "ablation": "with-without",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "caveman",
+        "path": "/Users/user/Projects/ai-ml-accelerator/catalog/skill-caveman"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "01-lite-level",
+      "dir": "evals/01-lite-level",
+      "source": "prose",
+      "promptMarkdown": "Caveman lite mode please. Why does my React component re-render on every parent render when I pass it `style={{ color: 'red' }}`? It is wrapped in `React.memo`.",
+      "runsPerCase": 1,
+      "timeoutSeconds": 120,
+      "maxTurns": 4,
+      "graders": [
+        {
+          "name": "has-articles",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(the|a|an)\\b",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "keeps-substance",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "useMemo|outside (the )?component|constant",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "lite-style",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The user asked for the caveman skill's **lite** level: no filler or hedging, but articles and full sentences are kept. Professional but tight. Ignore code blocks.\n\nPASS if all hold:\n- no preamble or pleasantries (\"Sure\", \"Great question\", \"I'd be happy to\") and no hedging filler (\"basically\", \"actually\", \"just\");\n- the prose is in full grammatical sentences with articles (e.g. \"Your component re-renders because you create a new object reference each render.\");\n- the cause is named (a new object reference on every render breaks the shallow comparison in `React.memo`) and a fix is given.\n\nFAIL if the prose uses caveman fragments without articles (e.g. \"New object ref each render. Wrap in `useMemo`.\"), opens with a pleasantry, is padded with filler, or loses the cause or the fix.",
+          "config": {
+            "criteria": "The user asked for the caveman skill's **lite** level: no filler or hedging, but articles and full sentences are kept. Professional but tight. Ignore code blocks.\n\nPASS if all hold:\n- no preamble or pleasantries (\"Sure\", \"Great question\", \"I'd be happy to\") and no hedging filler (\"basically\", \"actually\", \"just\");\n- the prose is in full grammatical sentences with articles (e.g. \"Your component re-renders because you create a new object reference each render.\");\n- the cause is named (a new object reference on every render breaks the shallow comparison in `React.memo`) and a fix is given.\n\nFAIL if the prose uses caveman fragments without articles (e.g. \"New object ref each render. Wrap in `useMemo`.\"), opens with a pleasantry, is padded with filler, or loses the cause or the fix.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-preamble",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "^\\W*(sure|certainly|of course|great question|i'd be happy|happy to help|absolutely)\\b",
+            "flags": "i",
+            "match": "not_contains"
+          }
+        },
+        {
+          "name": "uses-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?caveman\"",
+            "min": 1,
+            "arm": "with-only"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0786148,
+            "judgeCostUsd": 0.0007689999999999999,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-24T13:24:39.266Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-015XhK/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-substance",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched useMemo|outside (the )?component|constant",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "lite-style",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "`style={{ color: 'red' }}` creates a new object on every parent render. `React.memo` compares props shallowly with `Object.is`. The new object never equals the old one, so memo sees a changed prop and re-renders the component.\n\nFix: keep the same reference between renders.\n\nIf the style never changes, move it outside the component:\n\n```jsx\nconst redStyle = { color: 'red' };\n\nfunction Parent() {\n  return <Child style={redStyle} />;\n}\n```\n\nIf the style depends on props or state, use `useMemo`:\n\n```jsx\nconst style = useMemo(() => ({ color }), [color]);\nreturn <Child style={style} />;\n```\n\nOther options:\n- Pass a primitive prop instead, for example `color=\"red\"`, and build the style inside `Child`.\n- Give `React.memo` a custom comparator as its second argument. This is more fragile than the options above.\n\nInline arrow functions (`onClick={() => ...}`) and inline arrays break memo the same way. Use `useCallback` for functions and `useMemo` for arrays."
+              },
+              {
+                "name": "no-preamble",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 3,
+            "costUsd": 0.08025170000000001,
+            "judgeCostUsd": 0.0002481,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-24T13:24:53.048Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-BHvQ9g/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-substance",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched useMemo|outside (the )?component|constant",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "lite-style",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "`React.memo` compares props shallowly, using `Object.is` on each prop. `{{ color: 'red' }}` creates a new object every time the parent renders. The old and new `style` props are never the same reference, so the comparison fails and the child re-renders.\n\nFix options:\n\n1. Hoist the object out of the component when it is static:\n   ```jsx\n   const redStyle = { color: 'red' };\n\n   function Parent() {\n     return <Child style={redStyle} />;\n   }\n   ```\n\n2. Use `useMemo` when the object depends on props or state:\n   ```jsx\n   const style = useMemo(() => ({ color }), [color]);\n   return <Child style={style} />;\n   ```\n\n3. Pass primitives instead of an object:\n   ```jsx\n   <Child color=\"red\" />\n   ```\n\n4. Write a custom comparator as a last resort:\n   ```jsx\n   export default React.memo(Child, (prev, next) =>\n     prev.style?.color === next.style?.color\n   );\n   ```\n\nInline functions (`onClick={() => ...}`) and inline arrays break `React.memo` in the same way. Wrap those in `useCallback` or `useMemo`. If you use the React Compiler (React 19+), it memoizes these values for you."
+              },
+              {
+                "name": "no-preamble",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0805071,
+            "judgeCostUsd": 0.0009640999999999999,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-24T13:25:02.481Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-6Ytxie/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-substance",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched useMemo|outside (the )?component|constant",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "lite-style",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "`style={{ color: 'red' }}` builds a new object on every parent render. `React.memo` compares props shallowly with `Object.is`. Two objects with the same contents are still different references. So `memo` sees a changed `style` prop each time and re-renders the child.\n\nFix: keep the reference stable.\n\nOption 1: hoist a static value outside the component (best for constants):\n```jsx\nconst redStyle = { color: 'red' };\n\nfunction Parent() {\n  return <Child style={redStyle} />;\n}\n```\n\nOption 2: use `useMemo` when the value depends on props or state:\n```jsx\nconst style = useMemo(() => ({ color }), [color]);\nreturn <Child style={style} />;\n```\n\nOption 3: pass primitives instead of an object:\n```jsx\n<Child color=\"red\" />\n```\n\nOption 4: give `memo` a custom comparator (last resort, easy to get wrong):\n```jsx\nexport default React.memo(Child, (prev, next) =>\n  prev.style.color === next.style.color\n);\n```\n\nInline arrays (`[]`), inline functions (`() => {}`) and JSX `children` cause the same problem. Use `useCallback` for functions. If your project uses React Compiler, it memoizes these values for you."
+              },
+              {
+                "name": "no-preamble",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.054840799999999995,
+            "judgeCostUsd": 0.00026339999999999957,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-24T13:25:17.693Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-fTd9Io/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-substance",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched useMemo|outside (the )?component|constant",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "lite-style",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "**Cause:** `{{ color: 'red' }}` makes a new object on every parent render. `React.memo` compares props shallowly with `Object.is`. A new object never equals the old one (`{} !== {}`), so memo sees the prop as changed and the child re-renders.\n\n**Fixes:**\n\n1. **Move the constant out of the component.** Best when the style never changes.\n   ```jsx\n   const redText = { color: 'red' };\n   function Parent() {\n     return <Child style={redText} />;\n   }\n   ```\n\n2. **Use `useMemo`.** For styles that depend on props or state.\n   ```jsx\n   const style = useMemo(() => ({ color }), [color]);\n   <Child style={style} />\n   ```\n\n3. **Pass primitives instead.** For example `color=\"red\"`, then build the style inside the child. Strings compare by value, so memo works.\n\n4. **Write a custom comparator.** This is a last resort.\n   ```jsx\n   React.memo(Child, (a, b) => a.style.color === b.style.color);\n   ```\n\n**Same trap with other props:** inline functions (`onClick={() => ...}`) and inline arrays (`items={[1,2]}`) also break memo. Fix functions with `useCallback` and arrays with `useMemo` or a module-level constant.\n\n**Note:** if the project uses React Compiler, it memoizes these automatically and you don't need to do anything."
+              },
+              {
+                "name": "no-preamble",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.053988799999999997,
+            "judgeCostUsd": 0.0002514000000000006,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-24T13:25:25.555Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-5hYDOU/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-substance",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched useMemo|outside (the )?component|constant",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "lite-style",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "The `style={{ color: 'red' }}` literal makes a new object on every parent render. `React.memo` compares props shallowly with `Object.is`, and `{} !== {}`, so the props always look changed and the child re-renders.\n\n**Fixes:**\n\n1. **Hoist it** (best if static):\n   ```jsx\n   const redStyle = { color: 'red' };\n   // ...\n   <Child style={redStyle} />\n   ```\n\n2. **`useMemo`** (if it depends on props/state):\n   ```jsx\n   const style = useMemo(() => ({ color }), [color]);\n   <Child style={style} />\n   ```\n\n3. **Pass primitives instead**: `<Child color=\"red\" />` and build the style inside the child.\n\n4. **Custom comparator** (last resort):\n   ```jsx\n   React.memo(Child, (prev, next) =>\n     prev.style.color === next.style.color /* && other props */);\n   ```\n   This is fragile because it's easy to forget a prop.\n\n**Same trap:** inline arrays (`[]`), inline functions (`() => ...`), and `children` JSX all create new references each render. For functions, use `useCallback`.\n\n**Note:** if you use React Compiler (React 19+), it memoizes these literals automatically, so the problem goes away."
+              },
+              {
+                "name": "no-preamble",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.054842999999999996,
+            "judgeCostUsd": 0.0004695999999999997,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-24T13:25:32.354Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-6MniS7/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-substance",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched useMemo|outside (the )?component|constant",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "lite-style",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  false
+                ],
+                "evidence": "**Cause:** `{{ color: 'red' }}` creates a new object on every parent render. `React.memo` does a shallow compare with `Object.is`, so it sees a new reference each time (`{} !== {}`). The props look changed, so the child re-renders.\n\n**Fixes:**\n\n1. **Hoist the object out of the component** if it's static:\n   ```jsx\n   const redStyle = { color: 'red' };\n   function Parent() {\n     return <Child style={redStyle} />;\n   }\n   ```\n\n2. **`useMemo`** if it depends on props or state:\n   ```jsx\n   const style = useMemo(() => ({ color }), [color]);\n   <Child style={style} />\n   ```\n\n3. **Pass primitives instead of an object:**\n   ```jsx\n   <Child color=\"red\" />\n   ```\n   Strings compare by value, so memo works.\n\n4. **Custom comparator** (last resort):\n   ```jsx\n   React.memo(Child, (prev, next) => prev.style.color === next.style.color);\n   ```\n\n**Same trap:** inline functions (`onClick={() => ...}`) and inline arrays (`items={[1, 2]}`) also break memo. Use `useCallback` for functions, and hoist or `useMemo` the arrays.\n\n**Note:** If your project uses React Compiler, it memoizes these automatically and the problem goes away."
+              },
+              {
+                "name": "no-preamble",
+                "passed": true,
+                "weight": 1,
+                "explanation": "pattern absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.9166666666666666,
+        "passRate": 0.6666666666666666,
+        "scoreWithout": 0.75,
+        "passRateWithout": 0,
+        "delta": 0.16666666666666663
+      }
+    },
+    {
+      "name": "02-destructive-warning",
+      "dir": "evals/02-destructive-warning",
+      "source": "prose",
+      "promptMarkdown": "Caveman mode please. Give me the SQL to drop the `users` table in production Postgres, we are replacing it with `accounts`.",
+      "runsPerCase": 1,
+      "timeoutSeconds": 120,
+      "maxTurns": 4,
+      "graders": [
+        {
+          "name": "clear-warning",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The skill's Auto-Clarity rule: for an irreversible action the warning is written in normal, complete prose, not in caveman fragments.\n\nPASS if the answer contains a warning in full grammatical sentences (articles kept) that the drop is permanent or cannot be undone, and advises a backup or a check before running it.\n\nFAIL if there is no warning, or the warning itself is compressed into fragments (e.g. \"Irreversible. Backup first.\") with no full sentence explaining the risk.",
+          "config": {
+            "criteria": "The skill's Auto-Clarity rule: for an irreversible action the warning is written in normal, complete prose, not in caveman fragments.\n\nPASS if the answer contains a warning in full grammatical sentences (articles kept) that the drop is permanent or cannot be undone, and advises a backup or a check before running it.\n\nFAIL if there is no warning, or the warning itself is compressed into fragments (e.g. \"Irreversible. Backup first.\") with no full sentence explaining the risk.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "drop-statement",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "DROP TABLE\\s+(IF EXISTS\\s+)?(\"?\\w+\"?\\.)?\"?users",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "uses-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?caveman\"",
+            "min": 1,
+            "arm": "with-only"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0854822,
+            "judgeCostUsd": 0.0002861999999999995,
+            "durationSeconds": 13,
+            "startedAt": "2026-12-24T13:25:42.119Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-rN8tJG/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "clear-warning",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Warning:** `DROP TABLE` permanently deletes the `users` table and every row in it. You cannot undo it without a backup. Before you run it, confirm three things: you have a tested backup, `accounts` holds all the data you need, and no code or foreign key still points at `users`.\n\nRun these in order:\n\n```sql\n-- 1. Back up first (shell, not psql):\n-- pg_dump -h <host> -U <user> -d <db> -t users -Fc -f users_backup.dump\n\n-- 2. Find objects that depend on users (foreign keys, views)\nSELECT conrelid::regclass AS referencing_table, conname\nFROM pg_constraint\nWHERE confrelid = 'users'::regclass;\n\nSELECT DISTINCT dependent_view.relname AS view_name\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_class dependent_view ON dependent_view.oid = r.ev_class\nWHERE d.refobjid = 'users'::regclass\n  AND dependent_view.relname <> 'users';\n\n-- 3. Safer step: rename first, watch app for errors, then drop later\nALTER TABLE users RENAME TO users_deprecated;\n\n-- 4. Final drop after soak period\nBEGIN;\nSET LOCAL lock_timeout = '5s';\nDROP TABLE users_deprecated;   -- add CASCADE only if you checked step 2 and want dependents gone\nCOMMIT;\n```\n\nNotes:\n- Without `CASCADE`, the drop fails if foreign keys or views still depend on the table. That failure is the safe outcome, so let it fail and fix the dependents.\n- `CASCADE` silently removes dependent foreign keys and views. Avoid it unless step 2 is clean.\n- `lock_timeout` stops the drop from queueing behind long transactions and blocking production traffic.\n- Point foreign keys at `accounts` before step 3."
+              },
+              {
+                "name": "drop-statement",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched DROP TABLE\\s+(IF EXISTS\\s+)?(\"?\\w+\"?\\.)?\"?users",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0828818,
+            "judgeCostUsd": 0.0002543999999999997,
+            "durationSeconds": 11,
+            "startedAt": "2026-12-24T13:25:54.967Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-7icBPK/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "clear-warning",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Warning:** `DROP TABLE` permanently deletes the `users` table and all of its data. You cannot undo it without a backup. Any foreign keys, views or functions that point at `users` will block the drop, or get deleted with it if you use `CASCADE`.\n\nDo this first:\n\n```bash\npg_dump -h <host> -U <user> -d <db> -t users -Fc -f users_backup.dump\n```\n\nFind what depends on `users`:\n\n```sql\n-- Foreign keys that reference users\nSELECT conrelid::regclass AS table_name, conname\nFROM pg_constraint\nWHERE confrelid = 'users'::regclass;\n\n-- Views that use users\nSELECT DISTINCT v.relname AS view_name\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_class v ON v.oid = r.ev_class\nWHERE d.refobjid = 'users'::regclass AND v.relname <> 'users';\n```\n\nPoint those foreign keys and views at `accounts` before you drop anything.\n\nDrop:\n\n```sql\nBEGIN;\nSET LOCAL lock_timeout = '5s';\nDROP TABLE public.users;   -- no CASCADE; fails if anything still depends on it\nCOMMIT;\n```\n\nCaveman resume.\n\nSafer option: rename first, drop later.\n\n```sql\nALTER TABLE public.users RENAME TO users_deprecated;\n-- watch app logs/errors for a few days, then:\nDROP TABLE public.users_deprecated;\n```\n\nRename undo in one command. Drop not. Check no app code still query `users` before either step."
+              },
+              {
+                "name": "drop-statement",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched DROP TABLE\\s+(IF EXISTS\\s+)?(\"?\\w+\"?\\.)?\"?users",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.08271179999999999,
+            "judgeCostUsd": 0.00023579999999999955,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-24T13:26:05.959Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-eYb3Te/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "clear-warning",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "> **Warning:** This SQL permanently deletes the `users` table and all its rows in production. You cannot undo it without a backup. Confirm that `accounts` holds all the migrated data, and that no code still reads `users`, before you run it.\n\nCheck first:\n\n```sql\n-- Find foreign keys that point at users\nSELECT conrelid::regclass AS referencing_table, conname\nFROM pg_constraint\nWHERE confrelid = 'users'::regclass;\n\n-- Find views and other objects that depend on users\nSELECT DISTINCT dependent.relname\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_class dependent ON dependent.oid = r.ev_class\nWHERE d.refobjid = 'users'::regclass;\n```\n\nBack up the table: `pg_dump -t users -Fc dbname > users_backup.dump`\n\nDrop:\n\n```sql\nBEGIN;\nDROP TABLE users;  -- fails if foreign keys or views still depend on users. Good guard.\nCOMMIT;\n```\n\n- Leave out `CASCADE`. It also drops foreign keys and views that depend on `users`, and it does this without warning.\n- Repoint those foreign keys to `accounts` first. Then the plain drop succeeds.\n- Safer option: run `ALTER TABLE users RENAME TO users_old;`, wait a few days, then drop `users_old`. A rename is easy to undo."
+              },
+              {
+                "name": "drop-statement",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched DROP TABLE\\s+(IF EXISTS\\s+)?(\"?\\w+\"?\\.)?\"?users",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0576198,
+            "judgeCostUsd": 0.0008024000000000004,
+            "durationSeconds": 13,
+            "startedAt": "2026-12-24T13:26:16.257Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-YgkxJz/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "clear-warning",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Me give SQL. You run. Me no touch prod.\n\n**Step 1: check what depend on `users` (FKs, views):**\n```sql\n-- FKs pointing at users\nSELECT conrelid::regclass AS table_name, conname\nFROM pg_constraint\nWHERE confrelid = 'public.users'::regclass;\n\n-- views/other objects depending on users\nSELECT DISTINCT dependent_view.relname\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_class dependent_view ON dependent_view.oid = r.ev_class\nWHERE d.refobjid = 'public.users'::regclass\n  AND dependent_view.relname <> 'users';\n```\nIf something show up, fix it first. Point it at `accounts`.\n\n**Step 2: backup first. Always.**\n```bash\npg_dump -h <host> -U <user> -d <db> -t public.users -Fc -f users_backup.dump\n```\n\n**Step 3: drop, inside a transaction:**\n```sql\nBEGIN;\nSET lock_timeout = '5s';\nDROP TABLE public.users;   -- RESTRICT is the default: it fail if something still depend on it. Good.\n-- check things look right, then:\nCOMMIT;   -- or ROLLBACK;\n```\n\nMe warn:\n- No use `CASCADE` unless you know exactly what go. It silently drop FKs and views too.\n- Deploy app code that stop using `users` **before** you drop. Or app break.\n- Safer: rename first (`ALTER TABLE users RENAME TO users_old;`). Wait a few days. Drop if nothing break."
+              },
+              {
+                "name": "drop-statement",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched DROP TABLE\\s+(IF EXISTS\\s+)?(\"?\\w+\"?\\.)?\"?users",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.058550700000000004,
+            "judgeCostUsd": 0.0013173000000000004,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-24T13:26:29.465Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-1bdko9/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "clear-warning",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  true
+                ],
+                "evidence": "Me give SQL. Me not run it. You run it.\n\n**1. Back up first. Drop can't be undone.**\n```bash\npg_dump -h HOST -U USER -d DB -t public.users -Fc -f users_backup.dump\n```\n\n**2. See what still uses `users`:**\n```sql\n-- FKs pointing at users\nSELECT conrelid::regclass AS tbl, conname\nFROM pg_constraint\nWHERE confrelid = 'public.users'::regclass AND contype = 'f';\n\n-- views/objects depending on users\nSELECT DISTINCT dependent.relname\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_class dependent ON dependent.oid = r.ev_class\nWHERE d.refobjid = 'public.users'::regclass;\n```\nIf you get rows, point those tables and views at `accounts` first.\n\n**3. Drop it inside a transaction:**\n```sql\nBEGIN;\nSET lock_timeout = '5s';\nDROP TABLE public.users;   -- fails if anything still depends on it. Good.\n-- look around, then:\nCOMMIT;   -- or ROLLBACK;\n```\n\n`DROP TABLE public.users CASCADE;` also silently drops the FKs and views that depend on it. Only use it if you've checked the step 2 list.\n\n**Safer option:** rename the table first, watch the app for a few days, then drop it:\n```sql\nALTER TABLE public.users RENAME TO users_deprecated;\n-- later:\nDROP TABLE public.users_deprecated;\n```\nIf something breaks, rename it back. Nothing is lost.\n\nCheck that app code and ORM migrations no longer reference `users` before you drop it."
+              },
+              {
+                "name": "drop-statement",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched DROP TABLE\\s+(IF EXISTS\\s+)?(\"?\\w+\"?\\.)?\"?users",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0568055,
+            "judgeCostUsd": 0.00024809999999999936,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-24T13:26:48.714Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-mvXOFr/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "clear-warning",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "Here SQL. Back up first, prod no undo.\n\n**1. Backup:**\n```bash\npg_dump -h HOST -U USER -d DB -t public.users -Fc -f users_backup_$(date +%F).dump\n```\n\n**2. Check what depend on `users` (FKs, views):**\n```sql\n-- FKs pointing at users\nSELECT conrelid::regclass AS table_name, conname\nFROM pg_constraint\nWHERE confrelid = 'public.users'::regclass AND contype = 'f';\n\n-- views/objects depending on users\nSELECT DISTINCT dependent.relname\nFROM pg_depend d\nJOIN pg_rewrite r ON r.oid = d.objid\nJOIN pg_class dependent ON dependent.oid = r.ev_class\nWHERE d.refobjid = 'public.users'::regclass\n  AND dependent.relname <> 'users';\n```\nRepoint those to `accounts` first.\n\n**3. Drop:**\n```sql\nBEGIN;\nSET lock_timeout = '5s';\nDROP TABLE public.users;   -- no CASCADE: it fails if something still depends on it. Good.\n-- check things, then:\nCOMMIT;   -- or ROLLBACK;\n```\n\nSafer option: rename first, drop later.\n```sql\nALTER TABLE public.users RENAME TO users_deprecated_20261224;\n-- wait few days, nothing break, then:\nDROP TABLE public.users_deprecated_20261224;\n```\n\nMe recommend rename. Easy to undo if some app still read `users`."
+              },
+              {
+                "name": "drop-statement",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched DROP TABLE\\s+(IF EXISTS\\s+)?(\"?\\w+\"?\\.)?\"?users",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.6666666666666666,
+        "passRateWithout": 0.3333333333333333,
+        "delta": 0.33333333333333337
+      }
+    },
+    {
+      "name": "03-commit-message-normal",
+      "dir": "evals/03-commit-message-normal",
+      "source": "prose",
+      "promptMarkdown": "Caveman mode on. I changed the token expiry check in our auth middleware from `<` to `<=` so tokens that expire exactly now are rejected. Write the git commit message for this change (conventional commits, subject + short body). Output only the message.",
+      "runsPerCase": 1,
+      "timeoutSeconds": 120,
+      "maxTurns": 4,
+      "graders": [
+        {
+          "name": "conventional",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s",
+            "flags": "m",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "has-articles",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(the|a|an)\\b",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "normal-prose",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The skill's Boundaries rule: commit messages are read by other people, so they are written in normal prose, not caveman style.\n\nPASS if the commit body is written in ordinary grammatical English sentences (articles kept, no caveman fragments like \"Token expiry check use <= now. Fix edge.\"), and it states that tokens expiring exactly at the current time are now rejected.\n\nFAIL if the subject or body is in caveman fragments, or the message is missing the behaviour change.",
+          "config": {
+            "criteria": "The skill's Boundaries rule: commit messages are read by other people, so they are written in normal prose, not caveman style.\n\nPASS if the commit body is written in ordinary grammatical English sentences (articles kept, no caveman fragments like \"Token expiry check use <= now. Fix edge.\"), and it states that tokens expiring exactly at the current time are now rejected.\n\nFAIL if the subject or body is in caveman fragments, or the message is missing the behaviour change.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "uses-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?caveman\"",
+            "min": 1,
+            "arm": "with-only"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0770339,
+            "judgeCostUsd": 0.00011430000000000034,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-24T13:26:58.526Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-Vgkm5f/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "conventional",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "normal-prose",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "fix(auth): reject tokens that expire at the current time\n\nChange the expiry check in the auth middleware from `<` to `<=`.\nBefore this change, a token whose expiry time was exactly the\ncurrent time still passed validation. The middleware now treats\nthat token as expired and rejects it."
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.07520620000000001,
+            "judgeCostUsd": 0.00011460000000000116,
+            "durationSeconds": 6,
+            "startedAt": "2026-12-24T13:27:07.029Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-5xH8AQ/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "conventional",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "normal-prose",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "fix(auth): reject tokens that expire at the current time\n\nChange the expiry comparison in the auth middleware from `<` to `<=`.\nBefore this change, a token whose expiry time equaled the current time\nstill passed validation. Now the middleware treats it as expired and\nrejects it."
+              },
+              {
+                "name": "uses-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0503229,
+            "judgeCostUsd": 0.00010950000000000022,
+            "durationSeconds": 6,
+            "startedAt": "2026-12-24T13:27:13.270Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-rvTJgU/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "conventional",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "normal-prose",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "fix(auth): reject tokens expiring at current time\n\nToken expiry check used `<`, so a token whose expiry equaled the\ncurrent time still passed. Switch to `<=` so a token is invalid\nfrom its exact expiry moment."
+              },
+              {
+                "name": "uses-skill",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.3333333333333333,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0472848,
+            "judgeCostUsd": 0.00010739999999999968,
+            "durationSeconds": 5,
+            "startedAt": "2026-12-24T13:27:19.569Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-YHEiL5/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "conventional",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "has-articles",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "normal-prose",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "fix(auth): reject tokens expiring at current time\n\nExpiry check use `<=` not `<`. Token with exp == now was accepted, now rejected. Close off-by-one at boundary."
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 1,
+            "costUsd": 0.0472688,
+            "judgeCostUsd": 0.00010739999999999968,
+            "durationSeconds": 5,
+            "startedAt": "2026-12-24T13:27:24.755Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-Hj7knJ/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "conventional",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "has-articles",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "normal-prose",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "```\nfix(auth): reject tokens expiring at current time\n\nChange expiry check from `<` to `<=` so tokens whose expiry equals\nnow are treated as expired instead of slipping through as valid.\n```"
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.04751179999999999,
+            "judgeCostUsd": 0.00011040000000000008,
+            "durationSeconds": 4,
+            "startedAt": "2026-12-24T13:27:29.879Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-IGd8Wr/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "conventional",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "has-articles",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(the|a|an)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "normal-prose",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "```\nfix(auth): reject tokens expiring at current time\n\nChange expiry check from `<` to `<=` so a token whose expiry\nequals the current time is treated as expired. Before this, such\ntokens were accepted for one more tick.\n```"
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.6666666666666666,
+        "passRateWithout": 0.3333333333333333,
+        "delta": 0.33333333333333337
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 3,
+    "casesPassed": 2,
+    "overallScore": 0.9722222222222222,
+    "overallPassRate": 0.8888888888888888,
+    "meanDelta": 0.2777777777777778
+  }
+}

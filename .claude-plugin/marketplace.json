@@ -25,7 +25,7 @@
     {
       "name": "caveman",
       "source": "./catalog/skill-caveman",
-      "description": "When you need short answers: cuts the preamble and the articles, keeping code, errors and warnings about dangerous operations. More experimental"
+      "description": "When you need short answers: cuts the preamble and the articles, keeping code, errors and warnings about dangerous operations. More experimental. Plain \"talk like caveman\" works without it too; the skill adds the rules for when to stop compressing."
     },
     {
       "name": "claude-api",
