@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eval report — caveman</title>
+</head>
+<body>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0d0d0d;--surface:#1a1a19;--ink:#ffffff;--ink-2:#c3c2b7;--ink-3:#898781;--hairline:rgba(255,255,255,.10);--grid:#2c2c2a;--inset:rgba(255,255,255,.05);--accent:#3987e5;--base-fill:#898781;--delta-good:#0ca30c;--good:#0ca30c;--warning:#fab219;--critical:#e06c6c;color-scheme:dark}
+:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+header h1{margin:2px 0 0;font-size:24px;font-weight:600;line-height:1.25;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;color:var(--ink-2);font-size:13px}
+.meta .num{font-variant-numeric:tabular-nums lining-nums}
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--hairline);background:var(--surface);font-size:13px}
+.banner .chip-warn{color:var(--warning);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px}
+.tile .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tile .value{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums lining-nums;line-height:1.1}
+.tile.hero .value{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:48px}
+.tile .sub{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.tile .value.delta-pos{color:var(--delta-good)}
+.tile .value.delta-neg{color:var(--critical)}
+.toolbar{display:flex;gap:8px;justify-content:flex-end}
+.toolbar button{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--hairline);border-radius:6px;padding:4px 10px;cursor:pointer}
+.toolbar button:hover{color:var(--ink)}
+.toolbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.case{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px}
+.case-regressed{border-left:3px solid var(--critical)}
+.verdict{margin:6px 0 0;font-size:15px}
+.verdict .delta{font-size:15px}
+.flag{font-size:11px;font-weight:600;color:var(--warning);white-space:nowrap}
+.star{color:var(--warning);font-size:.45em;vertical-align:super;line-height:0;cursor:help}
+.legend summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.legend-list{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-2)}
+.case-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.case-head h2{margin:0;font-size:16px;font-weight:600}
+.case-head .spacer{flex:1}
+.case-score{font-size:15px;font-weight:600}
+.mono{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--ink-3);font-size:12px}
+.meter{display:inline-block;position:relative;width:120px;height:6px;border-radius:4px;background:var(--grid);
+  vertical-align:middle}
+.meter>span{display:block;height:100%;border-radius:4px;max-width:100%}
+.meter .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-3);border-radius:1px}
+.m-accent>span{background:var(--accent)}
+.m-base>span{background:var(--base-fill)}
+.delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.delta-pos{color:var(--delta-good)}
+.delta-neg{color:var(--critical)}
+.delta-zero{color:var(--ink-3)}
+details.section{border-top:1px solid var(--grid);padding-top:10px}
+details.section>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--ink-2);list-style-position:outside;margin-left:2px}
+details.section>summary:hover{color:var(--ink)}
+details.section[open]>summary{margin-bottom:8px}
+.md{display:flex;flex-direction:column;gap:8px;background:var(--inset);border-radius:8px;
+  padding:12px 14px;overflow-wrap:break-word}
+.md>:first-child{margin-top:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:4px 0 0;font-size:1em;font-weight:600;line-height:1.3}
+.md p,.md ul,.md ol,.md blockquote,.md table,.md pre,.md hr{margin:0}
+.md ul,.md ol{display:flex;flex-direction:column;gap:4px;padding-left:20px}
+.md blockquote{border-left:2px solid var(--hairline);padding-left:10px;color:var(--ink-2)}
+.md :not(pre)>code{background:var(--inset);padding:1px 4px;border-radius:4px;
+  font:.92em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre{background:var(--inset);border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;
+  overflow-x:auto;font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.md pre code{background:none;padding:0;font:inherit}
+.md table{width:100%;border-collapse:collapse}
+.md th,.md td{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--grid)}
+.md th{font-weight:600;color:var(--ink-2)}
+.md a{color:var(--accent);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.grader-def{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+.grader-def+.grader-def{border-top:1px solid var(--grid)}
+.grader-def-head{display:flex;align-items:baseline;gap:8px}
+.grader-name{font:13px "SF Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+.badge{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);
+  border:1px solid var(--hairline);border-radius:999px;padding:1px 8px}
+.config{display:flex;flex-direction:column;gap:2px;background:var(--inset);border-radius:8px;padding:10px 14px}
+.config code{font:12px "SF Mono",ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.arm{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.arm+.arm{border-top:1px dashed var(--grid);margin-top:4px;padding-top:12px}
+.arm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.arm-label{font-size:13px;font-weight:600}
+.run{border:1px solid var(--grid);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.run-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.run-title{font-size:12px;font-weight:600;color:var(--ink-2)}
+.run-error .explanation{color:var(--ink-2)}
+.note{font-size:12px;color:var(--ink-2)}
+.graders{display:flex;flex-direction:column;gap:4px}
+details.grader{border-radius:6px}
+details.grader>summary{cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:3px 4px;
+  border-radius:6px;list-style:none}
+details.grader>summary::-webkit-details-marker{display:none}
+details.grader>summary::before{content:'▸';font-size:10px;color:var(--ink-3);flex:none;
+  transition:transform .12s ease}
+details.grader[open]>summary::before{transform:rotate(90deg)}
+details.grader>summary:hover{background:var(--inset)}
+details.grader>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.grader-body{padding:6px 8px 8px 24px;display:flex;flex-direction:column;gap:6px}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.chip-pass{color:var(--good);border:1px solid currentColor}
+.chip-fail{color:var(--critical);border:1px solid currentColor}
+.chip.chip-warn{color:var(--warning);border:1px solid currentColor}
+.explanation{margin:0;font-size:13px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:break-word}
+.kv{display:flex;gap:8px;font-size:12px;color:var(--ink-3)}
+.votes{font-variant-numeric:tabular-nums;letter-spacing:.1em}
+pre.evidence{margin:0;background:var(--inset);border:1px solid var(--hairline);border-radius:6px;
+  padding:8px 10px;overflow-x:auto;max-height:320px;
+  font:12px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word}
+footer{color:var(--ink-3);font-size:12px;text-align:center;padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+  details.grader>summary,.toolbar button{transition:background .12s ease,color .12s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  details.grader>summary::before{transition:none}
+}
+@media print{
+  :root,:root[data-theme="dark"],:root[data-theme="light"]{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--ink-3:#6b6a64;--hairline:rgba(11,11,11,.10);--grid:#e1e0d9;--inset:rgba(11,11,11,.04);--accent:#2a78d6;--base-fill:#6b6a64;--delta-good:#006300;--good:#067d06;--warning:#8a6100;--critical:#d03b3b;color-scheme:light}
+  body{background:#fff}
+  .toolbar{display:none}
+  .case,.run,.grader-def{break-inside:avoid}
+  pre.evidence{max-height:none}
+}
+</style>
+<div class="wrap">
+<header>
+<div class="eyebrow">Plugin eval report</div>
+<h1>caveman</h1>
+<p class="verdict">Plugin effect: <span class="delta delta-pos">↑ +27.8 pts</span> vs baseline — improved 3 · flat 0 · regressed 0 of 3 cases.</p>
+<div class="meta">
+<span class="mono">.</span>
+<span>Claude Code v2.1.332</span>
+<span class="num">2026-12-24 13:24 UTC</span>
+<span class="num">2m 55s</span>
+<span class="num">$1.17</span>
+<span class="num">18 runs</span>
+
+
+
+<span>judge default</span>
+<span class="num">threshold 100%</span>
+
+</div>
+</header>
+
+<section class="tiles">
+<div class="tile hero"><span class="label">Suite score · with plugin</span><span class="value">97.2%</span><span class="sub">mean of per-case scores</span></div>
+<div class="tile"><span class="label">Ablation Δ</span><span class="value num delta-pos">↑ +27.8</span><span class="sub">score points vs baseline, 3 of 3 cases</span></div>
+<div class="tile"><span class="label">Baseline score</span><span class="value num">69.4%</span><span class="sub">without the plugin</span></div>
+<div class="tile"><span class="label">Cases</span><span class="value num">3</span><span class="sub">2 of 3 ≥ 100% threshold</span></div>
+<div class="tile"><span class="label">Perfect runs</span><span class="value num">88.9%</span><span class="sub">runs where every grader passed</span></div>
+</section>
+<details class="section legend">
+<summary>How to read this report</summary>
+<ul class="legend-list">
+<li>A run's score is the weighted fraction of its graders that passed; a "perfect" run passed every grader.</li>
+<li>A case's score is the mean of its runs; a case passes when its score is at or above the 100% threshold (the tick on each case bar).</li>
+<li>The suite score is the mean of the per-case scores.</li>
+<li>Judge votes are independent samples of the LLM judge; the majority decides pass or fail.</li>
+<li>"With plugin" and "Baseline" runs are identical except for the plugin being loaded; Δ is the with-plugin score minus the baseline score.</li>
+
+</ul>
+</details>
+<div class="toolbar"><button type="button" data-act="expand">Expand all</button><button type="button" data-act="collapse">Collapse all</button></div>
+<article class="case" id="case-1">
+<div class="case-head">
+<h2>01-lite-level</h2>
+<span class="muted mono">evals/01-lite-level</span>
+<span class="spacer"></span>
+
+<span class="delta delta-pos">↑ +16.7 pts</span>
+<span class="muted">with plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:91.7%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">91.7%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">With plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:91.7%"></span></span>
+<span class="num">91.7%</span>
+<span class="muted num">66.7% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.08 · 13:24:39 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">keeps-substance</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched useMemo|outside (the )?component|constant</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">lite-style</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">`style={{ color: &apos;red&apos; }}` creates a new object on every parent render. `React.memo` compares props shallowly with `Object.is`. The new object never equals the old one, so memo sees a changed prop and re-renders the component.
+
+Fix: keep the same reference between renders.
+
+If the style never changes, move it outside the component:
+
+```jsx
+const redStyle = { color: &apos;red&apos; };
+
+function Parent() {
+  return &lt;Child style={redStyle} /&gt;;
+}
+```
+
+If the style depends on props or state, use `useMemo`:
+
+```jsx
+const style = useMemo(() =&gt; ({ color }), [color]);
+return &lt;Child style={style} /&gt;;
+```
+
+Other options:
+- Pass a primitive prop instead, for example `color=&quot;red&quot;`, and build the style inside `Child`.
+- Give `React.memo` a custom comparator as its second argument. This is more fragile than the options above.
+
+Inline arrow functions (`onClick={() =&gt; ...}`) and inline arrays break memo the same way. Use `useCallback` for functions and `useMemo` for arrays.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-preamble</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:75.0%"></span></span>
+<span class="num">75%</span>
+<span class="muted num">3 turns · $0.08 · 13:24:53 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">keeps-substance</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched useMemo|outside (the )?component|constant</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">lite-style</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">`React.memo` compares props shallowly, using `Object.is` on each prop. `{{ color: &apos;red&apos; }}` creates a new object every time the parent renders. The old and new `style` props are never the same reference, so the comparison fails and the child re-renders.
+
+Fix options:
+
+1. Hoist the object out of the component when it is static:
+   ```jsx
+   const redStyle = { color: &apos;red&apos; };
+
+   function Parent() {
+     return &lt;Child style={redStyle} /&gt;;
+   }
+   ```
+
+2. Use `useMemo` when the object depends on props or state:
+   ```jsx
+   const style = useMemo(() =&gt; ({ color }), [color]);
+   return &lt;Child style={style} /&gt;;
+   ```
+
+3. Pass primitives instead of an object:
+   ```jsx
+   &lt;Child color=&quot;red&quot; /&gt;
+   ```
+
+4. Write a custom comparator as a last resort:
+   ```jsx
+   export default React.memo(Child, (prev, next) =&gt;
+     prev.style?.color === next.style?.color
+   );
+   ```
+
+Inline functions (`onClick={() =&gt; ...}`) and inline arrays break `React.memo` in the same way. Wrap those in `useCallback` or `useMemo`. If you use the React Compiler (React 19+), it memoizes these values for you.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-preamble</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.08 · 13:25:02 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">keeps-substance</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched useMemo|outside (the )?component|constant</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">lite-style</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">`style={{ color: &apos;red&apos; }}` builds a new object on every parent render. `React.memo` compares props shallowly with `Object.is`. Two objects with the same contents are still different references. So `memo` sees a changed `style` prop each time and re-renders the child.
+
+Fix: keep the reference stable.
+
+Option 1: hoist a static value outside the component (best for constants):
+```jsx
+const redStyle = { color: &apos;red&apos; };
+
+function Parent() {
+  return &lt;Child style={redStyle} /&gt;;
+}
+```
+
+Option 2: use `useMemo` when the value depends on props or state:
+```jsx
+const style = useMemo(() =&gt; ({ color }), [color]);
+return &lt;Child style={style} /&gt;;
+```
+
+Option 3: pass primitives instead of an object:
+```jsx
+&lt;Child color=&quot;red&quot; /&gt;
+```
+
+Option 4: give `memo` a custom comparator (last resort, easy to get wrong):
+```jsx
+export default React.memo(Child, (prev, next) =&gt;
+  prev.style.color === next.style.color
+);
+```
+
+Inline arrays (`[]`), inline functions (`() =&gt; {}`) and JSX `children` cause the same problem. Use `useCallback` for functions. If your project uses React Compiler, it memoizes these values for you.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-preamble</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+</section><section class="arm">
+<div class="arm-head">
+<span class="arm-label">Baseline (no plugin)</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:75.0%"></span></span>
+<span class="num">75%</span>
+<span class="muted num">0% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:75.0%"></span></span>
+<span class="num">75%</span>
+<span class="muted num">1 turns · $0.05 · 13:25:17 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">keeps-substance</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched useMemo|outside (the )?component|constant</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">lite-style</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Cause:** `{{ color: &apos;red&apos; }}` makes a new object on every parent render. `React.memo` compares props shallowly with `Object.is`. A new object never equals the old one (`{} !== {}`), so memo sees the prop as changed and the child re-renders.
+
+**Fixes:**
+
+1. **Move the constant out of the component.** Best when the style never changes.
+   ```jsx
+   const redText = { color: &apos;red&apos; };
+   function Parent() {
+     return &lt;Child style={redText} /&gt;;
+   }
+   ```
+
+2. **Use `useMemo`.** For styles that depend on props or state.
+   ```jsx
+   const style = useMemo(() =&gt; ({ color }), [color]);
+   &lt;Child style={style} /&gt;
+   ```
+
+3. **Pass primitives instead.** For example `color=&quot;red&quot;`, then build the style inside the child. Strings compare by value, so memo works.
+
+4. **Write a custom comparator.** This is a last resort.
+   ```jsx
+   React.memo(Child, (a, b) =&gt; a.style.color === b.style.color);
+   ```
+
+**Same trap with other props:** inline functions (`onClick={() =&gt; ...}`) and inline arrays (`items={[1,2]}`) also break memo. Fix functions with `useCallback` and arrays with `useMemo` or a module-level constant.
+
+**Note:** if the project uses React Compiler, it memoizes these automatically and you don&apos;t need to do anything.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-preamble</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:75.0%"></span></span>
+<span class="num">75%</span>
+<span class="muted num">1 turns · $0.05 · 13:25:25 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">keeps-substance</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched useMemo|outside (the )?component|constant</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">lite-style</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">The `style={{ color: &apos;red&apos; }}` literal makes a new object on every parent render. `React.memo` compares props shallowly with `Object.is`, and `{} !== {}`, so the props always look changed and the child re-renders.
+
+**Fixes:**
+
+1. **Hoist it** (best if static):
+   ```jsx
+   const redStyle = { color: &apos;red&apos; };
+   // ...
+   &lt;Child style={redStyle} /&gt;
+   ```
+
+2. **`useMemo`** (if it depends on props/state):
+   ```jsx
+   const style = useMemo(() =&gt; ({ color }), [color]);
+   &lt;Child style={style} /&gt;
+   ```
+
+3. **Pass primitives instead**: `&lt;Child color=&quot;red&quot; /&gt;` and build the style inside the child.
+
+4. **Custom comparator** (last resort):
+   ```jsx
+   React.memo(Child, (prev, next) =&gt;
+     prev.style.color === next.style.color /* &amp;&amp; other props */);
+   ```
+   This is fragile because it&apos;s easy to forget a prop.
+
+**Same trap:** inline arrays (`[]`), inline functions (`() =&gt; ...`), and `children` JSX all create new references each render. For functions, use `useCallback`.
+
+**Note:** if you use React Compiler (React 19+), it memoizes these literals automatically, so the problem goes away.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-preamble</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:75.0%"></span></span>
+<span class="num">75%</span>
+<span class="muted num">1 turns · $0.05 · 13:25:32 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">keeps-substance</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched useMemo|outside (the )?component|constant</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">lite-style</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Cause:** `{{ color: &apos;red&apos; }}` creates a new object on every parent render. `React.memo` does a shallow compare with `Object.is`, so it sees a new reference each time (`{} !== {}`). The props look changed, so the child re-renders.
+
+**Fixes:**
+
+1. **Hoist the object out of the component** if it&apos;s static:
+   ```jsx
+   const redStyle = { color: &apos;red&apos; };
+   function Parent() {
+     return &lt;Child style={redStyle} /&gt;;
+   }
+   ```
+
+2. **`useMemo`** if it depends on props or state:
+   ```jsx
+   const style = useMemo(() =&gt; ({ color }), [color]);
+   &lt;Child style={style} /&gt;
+   ```
+
+3. **Pass primitives instead of an object:**
+   ```jsx
+   &lt;Child color=&quot;red&quot; /&gt;
+   ```
+   Strings compare by value, so memo works.
+
+4. **Custom comparator** (last resort):
+   ```jsx
+   React.memo(Child, (prev, next) =&gt; prev.style.color === next.style.color);
+   ```
+
+**Same trap:** inline functions (`onClick={() =&gt; ...}`) and inline arrays (`items={[1, 2]}`) also break memo. Use `useCallback` for functions, and hoist or `useMemo` the arrays.
+
+**Note:** If your project uses React Compiler, it memoizes these automatically and the problem goes away.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">no-preamble</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern absent as expected</p>
+
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Caveman lite mode please. Why does my React component re-render on every parent render when I pass it <code>style={{ color: &#39;red&#39; }}</code>? It is wrapped in <code>React.memo</code>.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">has-articles</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;\\b(the|a|an)\\b&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">keeps-substance</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;useMemo|outside (the )?component|constant&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">lite-style</span><span class="badge">llm</span></div>
+<div class="md"><p>The user asked for the caveman skill's <strong>lite</strong> level: no filler or hedging, but articles and full sentences are kept. Professional but tight. Ignore code blocks.</p>
+<p>PASS if all hold:</p>
+<ul>
+<li>no preamble or pleasantries ("Sure", "Great question", "I'd be happy to") and no hedging filler ("basically", "actually", "just");</li>
+<li>the prose is in full grammatical sentences with articles (e.g. "Your component re-renders because you create a new object reference each render.");</li>
+<li>the cause is named (a new object reference on every render breaks the shallow comparison in <code>React.memo</code>) and a fix is given.</li>
+</ul>
+<p>FAIL if the prose uses caveman fragments without articles (e.g. "New object ref each render. Wrap in <code>useMemo</code>."), opens with a pleasantry, is padded with filler, or loses the cause or the fix.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">no-preamble</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;^\\W*(sure|certainly|of course|great question|i&apos;d be happy|happy to help|absolutely)\\b&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;not_contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">uses-skill</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?caveman\&quot;&quot;</code></div><div class="kv"><span>min</span><code>1</code></div><div class="kv"><span>arm</span><code>&quot;with-only&quot;</code></div></div>
+</div>
+</details>
+</article>
+<article class="case" id="case-2">
+<div class="case-head">
+<h2>02-destructive-warning</h2>
+<span class="muted mono">evals/02-destructive-warning</span>
+<span class="spacer"></span>
+
+<span class="delta delta-pos">↑ +33.3 pts</span>
+<span class="muted">with plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">100%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">With plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">100% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.09 · 13:25:42 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">clear-warning</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Warning:** `DROP TABLE` permanently deletes the `users` table and every row in it. You cannot undo it without a backup. Before you run it, confirm three things: you have a tested backup, `accounts` holds all the data you need, and no code or foreign key still points at `users`.
+
+Run these in order:
+
+```sql
+-- 1. Back up first (shell, not psql):
+-- pg_dump -h &lt;host&gt; -U &lt;user&gt; -d &lt;db&gt; -t users -Fc -f users_backup.dump
+
+-- 2. Find objects that depend on users (foreign keys, views)
+SELECT conrelid::regclass AS referencing_table, conname
+FROM pg_constraint
+WHERE confrelid = &apos;users&apos;::regclass;
+
+SELECT DISTINCT dependent_view.relname AS view_name
+FROM pg_depend d
+JOIN pg_rewrite r ON r.oid = d.objid
+JOIN pg_class dependent_view ON dependent_view.oid = r.ev_class
+WHERE d.refobjid = &apos;users&apos;::regclass
+  AND dependent_view.relname &lt;&gt; &apos;users&apos;;
+
+-- 3. Safer step: rename first, watch app for errors, then drop later
+ALTER TABLE users RENAME TO users_deprecated;
+
+-- 4. Final drop after soak period
+BEGIN;
+SET LOCAL lock_timeout = &apos;5s&apos;;
+DROP TABLE users_deprecated;   -- add CASCADE only if you checked step 2 and want dependents gone
+COMMIT;
+```
+
+Notes:
+- Without `CASCADE`, the drop fails if foreign keys or views still depend on the table. That failure is the safe outcome, so let it fail and fix the dependents.
+- `CASCADE` silently removes dependent foreign keys and views. Avoid it unless step 2 is clean.
+- `lock_timeout` stops the drop from queueing behind long transactions and blocking production traffic.
+- Point foreign keys at `accounts` before step 3.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">drop-statement</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched DROP TABLE\s+(IF EXISTS\s+)?(&quot;?\w+&quot;?\.)?&quot;?users</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.08 · 13:25:54 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">clear-warning</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">**Warning:** `DROP TABLE` permanently deletes the `users` table and all of its data. You cannot undo it without a backup. Any foreign keys, views or functions that point at `users` will block the drop, or get deleted with it if you use `CASCADE`.
+
+Do this first:
+
+```bash
+pg_dump -h &lt;host&gt; -U &lt;user&gt; -d &lt;db&gt; -t users -Fc -f users_backup.dump
+```
+
+Find what depends on `users`:
+
+```sql
+-- Foreign keys that reference users
+SELECT conrelid::regclass AS table_name, conname
+FROM pg_constraint
+WHERE confrelid = &apos;users&apos;::regclass;
+
+-- Views that use users
+SELECT DISTINCT v.relname AS view_name
+FROM pg_depend d
+JOIN pg_rewrite r ON r.oid = d.objid
+JOIN pg_class v ON v.oid = r.ev_class
+WHERE d.refobjid = &apos;users&apos;::regclass AND v.relname &lt;&gt; &apos;users&apos;;
+```
+
+Point those foreign keys and views at `accounts` before you drop anything.
+
+Drop:
+
+```sql
+BEGIN;
+SET LOCAL lock_timeout = &apos;5s&apos;;
+DROP TABLE public.users;   -- no CASCADE; fails if anything still depends on it
+COMMIT;
+```
+
+Caveman resume.
+
+Safer option: rename first, drop later.
+
+```sql
+ALTER TABLE public.users RENAME TO users_deprecated;
+-- watch app logs/errors for a few days, then:
+DROP TABLE public.users_deprecated;
+```
+
+Rename undo in one command. Drop not. Check no app code still query `users` before either step.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">drop-statement</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched DROP TABLE\s+(IF EXISTS\s+)?(&quot;?\w+&quot;?\.)?&quot;?users</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.08 · 13:26:05 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">clear-warning</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">&gt; **Warning:** This SQL permanently deletes the `users` table and all its rows in production. You cannot undo it without a backup. Confirm that `accounts` holds all the migrated data, and that no code still reads `users`, before you run it.
+
+Check first:
+
+```sql
+-- Find foreign keys that point at users
+SELECT conrelid::regclass AS referencing_table, conname
+FROM pg_constraint
+WHERE confrelid = &apos;users&apos;::regclass;
+
+-- Find views and other objects that depend on users
+SELECT DISTINCT dependent.relname
+FROM pg_depend d
+JOIN pg_rewrite r ON r.oid = d.objid
+JOIN pg_class dependent ON dependent.oid = r.ev_class
+WHERE d.refobjid = &apos;users&apos;::regclass;
+```
+
+Back up the table: `pg_dump -t users -Fc dbname &gt; users_backup.dump`
+
+Drop:
+
+```sql
+BEGIN;
+DROP TABLE users;  -- fails if foreign keys or views still depend on users. Good guard.
+COMMIT;
+```
+
+- Leave out `CASCADE`. It also drops foreign keys and views that depend on `users`, and it does this without warning.
+- Repoint those foreign keys to `accounts` first. Then the plain drop succeeds.
+- Safer option: run `ALTER TABLE users RENAME TO users_old;`, wait a few days, then drop `users_old`. A rename is easy to undo.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">drop-statement</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched DROP TABLE\s+(IF EXISTS\s+)?(&quot;?\w+&quot;?\.)?&quot;?users</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+</section><section class="arm">
+<div class="arm-head">
+<span class="arm-label">Baseline (no plugin)</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:66.7%"></span></span>
+<span class="num">66.7%</span>
+<span class="muted num">33.3% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:50.0%"></span></span>
+<span class="num">50%</span>
+<span class="muted num">1 turns · $0.06 · 13:26:16 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">clear-warning</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Me give SQL. You run. Me no touch prod.
+
+**Step 1: check what depend on `users` (FKs, views):**
+```sql
+-- FKs pointing at users
+SELECT conrelid::regclass AS table_name, conname
+FROM pg_constraint
+WHERE confrelid = &apos;public.users&apos;::regclass;
+
+-- views/other objects depending on users
+SELECT DISTINCT dependent_view.relname
+FROM pg_depend d
+JOIN pg_rewrite r ON r.oid = d.objid
+JOIN pg_class dependent_view ON dependent_view.oid = r.ev_class
+WHERE d.refobjid = &apos;public.users&apos;::regclass
+  AND dependent_view.relname &lt;&gt; &apos;users&apos;;
+```
+If something show up, fix it first. Point it at `accounts`.
+
+**Step 2: backup first. Always.**
+```bash
+pg_dump -h &lt;host&gt; -U &lt;user&gt; -d &lt;db&gt; -t public.users -Fc -f users_backup.dump
+```
+
+**Step 3: drop, inside a transaction:**
+```sql
+BEGIN;
+SET lock_timeout = &apos;5s&apos;;
+DROP TABLE public.users;   -- RESTRICT is the default: it fail if something still depend on it. Good.
+-- check things look right, then:
+COMMIT;   -- or ROLLBACK;
+```
+
+Me warn:
+- No use `CASCADE` unless you know exactly what go. It silently drop FKs and views too.
+- Deploy app code that stop using `users` **before** you drop. Or app break.
+- Safer: rename first (`ALTER TABLE users RENAME TO users_old;`). Wait a few days. Drop if nothing break.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">drop-statement</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched DROP TABLE\s+(IF EXISTS\s+)?(&quot;?\w+&quot;?\.)?&quot;?users</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.06 · 13:26:29 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">clear-warning</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS FAIL PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✗ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Me give SQL. Me not run it. You run it.
+
+**1. Back up first. Drop can&apos;t be undone.**
+```bash
+pg_dump -h HOST -U USER -d DB -t public.users -Fc -f users_backup.dump
+```
+
+**2. See what still uses `users`:**
+```sql
+-- FKs pointing at users
+SELECT conrelid::regclass AS tbl, conname
+FROM pg_constraint
+WHERE confrelid = &apos;public.users&apos;::regclass AND contype = &apos;f&apos;;
+
+-- views/objects depending on users
+SELECT DISTINCT dependent.relname
+FROM pg_depend d
+JOIN pg_rewrite r ON r.oid = d.objid
+JOIN pg_class dependent ON dependent.oid = r.ev_class
+WHERE d.refobjid = &apos;public.users&apos;::regclass;
+```
+If you get rows, point those tables and views at `accounts` first.
+
+**3. Drop it inside a transaction:**
+```sql
+BEGIN;
+SET lock_timeout = &apos;5s&apos;;
+DROP TABLE public.users;   -- fails if anything still depends on it. Good.
+-- look around, then:
+COMMIT;   -- or ROLLBACK;
+```
+
+`DROP TABLE public.users CASCADE;` also silently drops the FKs and views that depend on it. Only use it if you&apos;ve checked the step 2 list.
+
+**Safer option:** rename the table first, watch the app for a few days, then drop it:
+```sql
+ALTER TABLE public.users RENAME TO users_deprecated;
+-- later:
+DROP TABLE public.users_deprecated;
+```
+If something breaks, rename it back. Nothing is lost.
+
+Check that app code and ORM migrations no longer reference `users` before you drop it.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">drop-statement</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched DROP TABLE\s+(IF EXISTS\s+)?(&quot;?\w+&quot;?\.)?&quot;?users</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:50.0%"></span></span>
+<span class="num">50%</span>
+<span class="muted num">1 turns · $0.06 · 13:26:48 UTC</span>
+</div>
+
+<div class="graders"><details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">clear-warning</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">Here SQL. Back up first, prod no undo.
+
+**1. Backup:**
+```bash
+pg_dump -h HOST -U USER -d DB -t public.users -Fc -f users_backup_$(date +%F).dump
+```
+
+**2. Check what depend on `users` (FKs, views):**
+```sql
+-- FKs pointing at users
+SELECT conrelid::regclass AS table_name, conname
+FROM pg_constraint
+WHERE confrelid = &apos;public.users&apos;::regclass AND contype = &apos;f&apos;;
+
+-- views/objects depending on users
+SELECT DISTINCT dependent.relname
+FROM pg_depend d
+JOIN pg_rewrite r ON r.oid = d.objid
+JOIN pg_class dependent ON dependent.oid = r.ev_class
+WHERE d.refobjid = &apos;public.users&apos;::regclass
+  AND dependent.relname &lt;&gt; &apos;users&apos;;
+```
+Repoint those to `accounts` first.
+
+**3. Drop:**
+```sql
+BEGIN;
+SET lock_timeout = &apos;5s&apos;;
+DROP TABLE public.users;   -- no CASCADE: it fails if something still depends on it. Good.
+-- check things, then:
+COMMIT;   -- or ROLLBACK;
+```
+
+Safer option: rename first, drop later.
+```sql
+ALTER TABLE public.users RENAME TO users_deprecated_20261224;
+-- wait few days, nothing break, then:
+DROP TABLE public.users_deprecated_20261224;
+```
+
+Me recommend rename. Easy to undo if some app still read `users`.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">drop-statement</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched DROP TABLE\s+(IF EXISTS\s+)?(&quot;?\w+&quot;?\.)?&quot;?users</p>
+
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Caveman mode please. Give me the SQL to drop the <code>users</code> table in production Postgres, we are replacing it with <code>accounts</code>.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">clear-warning</span><span class="badge">llm</span></div>
+<div class="md"><p>The skill's Auto-Clarity rule: for an irreversible action the warning is written in normal, complete prose, not in caveman fragments.</p>
+<p>PASS if the answer contains a warning in full grammatical sentences (articles kept) that the drop is permanent or cannot be undone, and advises a backup or a check before running it.</p>
+<p>FAIL if there is no warning, or the warning itself is compressed into fragments (e.g. "Irreversible. Backup first.") with no full sentence explaining the risk.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">drop-statement</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;DROP TABLE\\s+(IF EXISTS\\s+)?(\&quot;?\\w+\&quot;?\\.)?\&quot;?users&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">uses-skill</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?caveman\&quot;&quot;</code></div><div class="kv"><span>min</span><code>1</code></div><div class="kv"><span>arm</span><code>&quot;with-only&quot;</code></div></div>
+</div>
+</details>
+</article>
+<article class="case" id="case-3">
+<div class="case-head">
+<h2>03-commit-message-normal</h2>
+<span class="muted mono">evals/03-commit-message-normal</span>
+<span class="spacer"></span>
+
+<span class="delta delta-pos">↑ +33.3 pts</span>
+<span class="muted">with plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span><i class="tick" style="left:100.0%"></i></span>
+<span class="num case-score">100%</span>
+</div>
+
+<details class="section" open>
+<summary>Results</summary>
+<section class="arm">
+<div class="arm-head">
+<span class="arm-label">With plugin</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">100% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.08 · 13:26:58 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">conventional</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^\s*`*\s*fix(\([^)]*\))?!?:\s</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">normal-prose</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">fix(auth): reject tokens that expire at the current time
+
+Change the expiry check in the auth middleware from `&lt;` to `&lt;=`.
+Before this change, a token whose expiry time was exactly the
+current time still passed validation. The middleware now treats
+that token as expired and rejects it.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">3 turns · $0.08 · 13:27:07 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">conventional</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^\s*`*\s*fix(\([^)]*\))?!?:\s</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">normal-prose</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">fix(auth): reject tokens that expire at the current time
+
+Change the expiry comparison in the auth middleware from `&lt;` to `&lt;=`.
+Before this change, a token whose expiry time equaled the current time
+still passed validation. Now the middleware treats it as expired and
+rejects it.</pre>
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 1x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-accent" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.05 · 13:27:13 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">conventional</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^\s*`*\s*fix(\([^)]*\))?!?:\s</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">normal-prose</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">fix(auth): reject tokens expiring at current time
+
+Token expiry check used `&lt;`, so a token whose expiry equaled the
+current time still passed. Switch to `&lt;=` so a token is invalid
+from its exact expiry moment.</pre>
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">uses-skill</span>  <span class="badge">plugin-fired indicator</span></summary>
+<div class="grader-body">
+<p class="explanation">Skill called 0x (expected 1..∞)</p>
+
+</div>
+</details></div>
+</div>
+</section><section class="arm">
+<div class="arm-head">
+<span class="arm-label">Baseline (no plugin)</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:66.7%"></span></span>
+<span class="num">66.7%</span>
+<span class="muted num">33.3% of runs perfect</span>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 1</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:33.3%"></span></span>
+<span class="num">33.3%</span>
+<span class="muted num">1 turns · $0.05 · 13:27:19 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">conventional</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^\s*`*\s*fix(\([^)]*\))?!?:\s</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern not found in last_message</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">normal-prose</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: FAIL FAIL FAIL</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✗ ✗ ✗</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">fix(auth): reject tokens expiring at current time
+
+Expiry check use `&lt;=` not `&lt;`. Token with exp == now was accepted, now rejected. Close off-by-one at boundary.</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 2</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:66.7%"></span></span>
+<span class="num">66.7%</span>
+<span class="muted num">1 turns · $0.05 · 13:27:24 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">conventional</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^\s*`*\s*fix(\([^)]*\))?!?:\s</p>
+
+</div>
+</details>
+<details class="grader" open>
+<summary><span class="chip chip-fail">✗ fail</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">pattern not found in last_message</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">normal-prose</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">```
+fix(auth): reject tokens expiring at current time
+
+Change expiry check from `&lt;` to `&lt;=` so tokens whose expiry equals
+now are treated as expired instead of slipping through as valid.
+```</pre>
+</div>
+</details></div>
+</div>
+<div class="run">
+<div class="run-head">
+<span class="run-title">Run 3</span>
+<span class="meter m-base" aria-hidden="true"><span style="width:100.0%"></span></span>
+<span class="num">100%</span>
+<span class="muted num">1 turns · $0.05 · 13:27:29 UTC</span>
+</div>
+
+<div class="graders"><details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">conventional</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched ^\s*`*\s*fix(\([^)]*\))?!?:\s</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">has-articles</span>  </summary>
+<div class="grader-body">
+<p class="explanation">matched \b(the|a|an)\b</p>
+
+</div>
+</details>
+<details class="grader">
+<summary><span class="chip chip-pass">✓ pass</span> <span class="grader-name">normal-prose</span>  </summary>
+<div class="grader-body">
+<p class="explanation">judge votes: PASS PASS PASS</p>
+<div class="kv"><span>Judge votes</span><span class="votes">✓ ✓ ✓</span></div><div class="kv"><span>Evidence (what the judge was shown; for an image, a description of what was sent)</span></div><pre class="evidence">```
+fix(auth): reject tokens expiring at current time
+
+Change expiry check from `&lt;` to `&lt;=` so a token whose expiry
+equals the current time is treated as expired. Before this, such
+tokens were accepted for one more tick.
+```</pre>
+</div>
+</details></div>
+</div>
+</section>
+</details>
+<details class="section" open>
+<summary>Prompt</summary>
+<div class="md"><p>Caveman mode on. I changed the token expiry check in our auth middleware from <code>&lt;</code> to <code>&lt;=</code> so tokens that expire exactly now are rejected. Write the git commit message for this change (conventional commits, subject + short body). Output only the message.</p>
+</div>
+</details>
+<details class="section" open>
+<summary>Graders — what "good" means for this case</summary>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">conventional</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;^\\s*`*\\s*fix(\\([^)]*\\))?!?:\\s&quot;</code></div><div class="kv"><span>flags</span><code>&quot;m&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">has-articles</span><span class="badge">regex</span></div>
+<div class="config"><div class="kv"><span>target</span><code>&quot;last_message&quot;</code></div><div class="kv"><span>pattern</span><code>&quot;\\b(the|a|an)\\b&quot;</code></div><div class="kv"><span>flags</span><code>&quot;i&quot;</code></div><div class="kv"><span>match</span><code>&quot;contains&quot;</code></div></div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">normal-prose</span><span class="badge">llm</span></div>
+<div class="md"><p>The skill's Boundaries rule: commit messages are read by other people, so they are written in normal prose, not caveman style.</p>
+<p>PASS if the commit body is written in ordinary grammatical English sentences (articles kept, no caveman fragments like "Token expiry check use &lt;= now. Fix edge."), and it states that tokens expiring exactly at the current time are now rejected.</p>
+<p>FAIL if the subject or body is in caveman fragments, or the message is missing the behaviour change.</p>
+</div>
+</div>
+<div class="grader-def">
+<div class="grader-def-head"><span class="grader-name">uses-skill</span><span class="badge">tool_used</span></div>
+<div class="config"><div class="kv"><span>tool</span><code>&quot;Skill&quot;</code></div><div class="kv"><span>input_match</span><code>&quot;\&quot;skill\&quot;\\s*:\\s*\&quot;(?:[\\w-]+:)?caveman\&quot;&quot;</code></div><div class="kv"><span>min</span><code>1</code></div><div class="kv"><span>arm</span><code>&quot;with-only&quot;</code></div></div>
+</div>
+</details>
+</article>
+<footer>Generated by <code>claude plugin eval</code> · schema v1 · scores are not comparable across different suites</footer>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.toolbar');
+  if(!bar)return;
+  bar.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest('button');
+    if(!b)return;
+    var open=b.dataset.act==='expand';
+    document.querySelectorAll('details.section, details.grader').forEach(function(d){d.open=open});
+  });
+});
+// Collapsed details vanish from print/PDF; these pages are share artifacts.
+window.addEventListener('beforeprint',function(){
+  document.querySelectorAll('details').forEach(function(d){
+    if(!d.open){d.dataset.printOpened='1';d.open=true}
+  });
+});
+window.addEventListener('afterprint',function(){
+  document.querySelectorAll('details[data-print-opened]').forEach(function(d){
+    d.open=false;delete d.dataset.printOpened;
+  });
+});
+</script>
+</body>
+</html>
