@@ -8,13 +8,16 @@ economy: -5%
 ---
 ## Summary
 When you need short answers: cuts the preamble and the articles, keeping code, errors and warnings about dangerous operations. 
-More experimental
+More experimental. Plain "talk like caveman" works without it too; the skill adds the rules for when to stop compressing.
 
 ## Examples
-- "Why does the component re-render?" => instead of "Sure! I'd be happy to help…" the answer is three fragments: "New object ref each render. Inline object prop = new ref = re-render. Wrap in `useMemo`."
-- DROP TABLE in a plan => Auto-Clarity lifts the compression, the warning about irreversibility comes in ordinary prose, then the style comes back; commits, docs and the issue body are outside the compression too
+- "Caveman mode please. SQL to drop the `users` table in production" => without it, the warning is compressed too ("Here SQL. Back up first, prod no undo.", "Me give SQL. You run. Me no touch prod."); with it, always a full-sentence warning ("`DROP TABLE` permanently deletes the `users` table… You cannot undo it without a backup."), then the style comes back
+- "Caveman mode on. Write the commit message" => without it, the body goes into caveman ("Expiry check use `<=` not `<`. Token with exp == now was accepted, now rejected.") or loses its articles; with it, a normal commit every time
 
 ## Notes
 Commits, documentation and warnings about anything dangerous are excluded from the compression
 From the repository we take only skills/caveman
 Closer to a person's style
+SKILL.md ≈ 1.7k tokens on activation
+The "lite" level reads almost the same as without the skill (evals/01, Δ +0.17 is mostly the judge)
+Fires on "caveman mode", "talk like caveman"; a leading `/caveman` in a headless run did not load it

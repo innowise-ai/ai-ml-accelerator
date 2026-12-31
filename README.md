@@ -27,7 +27,7 @@ claude plugin install <name>@acb
 
 | Category | Name | Eval | Review |
 |---|---|---|---|
-| skill | caveman | – | ✅ |
+| skill | caveman | 3 cases · Δ +0.28 | ✅ |
 | skill | claude-api | 1 case · Δ +0.50 | ✅ |
 | skill | docx | – | ✅ |
 | skill | mcp-builder | – |  |
